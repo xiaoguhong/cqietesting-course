@@ -1,0 +1,36 @@
+version: '3.8'
+
+# 大模型推理叠加层：docker compose -f docker-compose.yml -f docker-compose.ai.yml up -d
+# 对应部署架构图「AI 推理区」，不新增架构图之外的容器。
+# 与业务栈同处 ruoyi-net，但设资源限额，避免推理吃满内存拖垮业务。
+
+services:
+  ollama:
+    image: ollama/ollama:0.5.7
+    container_name: ruoyi-ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODELS: /root/.ollama/models
+      OLLAMA_NUM_THREADS: 4
+      OLLAMA_KEEP_ALIVE: 10m
+      TZ: Asia/Shanghai
+    volumes:
+      - ollama-models:/root/.ollama/models
+    ports:
+      - '127.0.0.1:11434:11434'
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:11434/api/tags || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 8G
+    networks: [ruoyi-net]
+
+volumes:
+  ollama-models:

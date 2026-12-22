@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 872" width="1240" height="872" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+  <defs>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#0d9488" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#ea580c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <rect width="1240" height="872" fill="#f6f8fb"/>
+  <text x="620" y="42" text-anchor="middle" font-size="25" font-weight="700" fill="#0f172a">患者术后随访管理系统 · 部署网络架构图</text>
+  <text x="620" y="68" text-anchor="middle" font-size="13" fill="#64748b">RuoYi-Cloud-springboot2 + Vue3 底座 ｜ 单机 Docker bridge（ruoyi-net）｜ 249970221 刘伟俊</text>
+
+  <!-- 用户层 -->
+  <rect x="40" y="90" width="1160" height="76" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+  <text x="56" y="110" font-size="12" fill="#64748b">用户层</text>
+  <rect x="65" y="116" width="190" height="40" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="160" y="141" text-anchor="middle" font-size="14" fill="#1e3a8a">患者端（小程序 / H5）</text>
+  <rect x="270" y="116" width="190" height="40" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="365" y="141" text-anchor="middle" font-size="14" fill="#1e3a8a">医护端 / 管理端</text>
+  <rect x="475" y="116" width="190" height="40" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="570" y="141" text-anchor="middle" font-size="14" fill="#1e3a8a">浏览器后台</text>
+  <rect x="680" y="116" width="190" height="40" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="775" y="141" text-anchor="middle" font-size="14" fill="#334155">运维人员</text>
+  <rect x="885" y="116" width="295" height="40" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="1032" y="135" text-anchor="middle" font-size="11" fill="#475569">200 并发在线 · 常规 ≤2s / 报表 ≤5s</text>
+  <text x="1032" y="150" text-anchor="middle" font-size="11" fill="#475569">AI 首字 ≤3s / 完整 ≤10s · 可用率 ≥99.5%</text>
+
+  <!-- 接入区 -->
+  <rect x="40" y="182" width="1160" height="80" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="6 4"/>
+  <text x="56" y="202" font-size="12" fill="#1d4ed8">接入区</text>
+  <rect x="390" y="206" width="460" height="44" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="620" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#1e3a8a">ruoyi-nginx　:80 / 443</text>
+  <text x="620" y="241" text-anchor="middle" font-size="11" fill="#1e40af">Vue3 静态资源 · /prod-api/ 去前缀反代 Gateway · 拦截 actuator</text>
+  <rect x="865" y="206" width="315" height="44" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="1022" y="224" text-anchor="middle" font-size="12" fill="#334155">HTTPS / TLS 1.2+</text>
+  <text x="1022" y="241" text-anchor="middle" font-size="11" fill="#64748b">RBAC · 敏感字段脱敏 · 审计日志 ≥180 天</text>
+
+  <!-- 应用区 -->
+  <rect x="40" y="278" width="1160" height="112" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-dasharray="6 4"/>
+  <text x="56" y="298" font-size="12" fill="#6d28d9">应用区 · 7 个 JVM 微服务（共用镜像 ruoyi-services:1.0.0，以 SERVICE 区分）</text>
+  <g font-size="12" fill="#4c1d95">
+    <rect x="50" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="128" y="336" text-anchor="middle" font-size="13" font-weight="600">Gateway</text><text x="128" y="356" text-anchor="middle" font-size="11">:8080 路由/限流</text>
+    <rect x="214" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="292" y="336" text-anchor="middle" font-size="13" font-weight="600">Auth</text><text x="292" y="356" text-anchor="middle" font-size="11">:9200 认证/JWT</text>
+    <rect x="378" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="456" y="336" text-anchor="middle" font-size="13" font-weight="600">System</text><text x="456" y="356" text-anchor="middle" font-size="11">:9201 随访业务</text>
+    <rect x="542" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="620" y="336" text-anchor="middle" font-size="13" font-weight="600">Gen</text><text x="620" y="356" text-anchor="middle" font-size="11">:9202 代码生成</text>
+    <rect x="706" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="784" y="336" text-anchor="middle" font-size="13" font-weight="600">Job</text><text x="784" y="356" text-anchor="middle" font-size="11">:9203 定时任务</text>
+    <rect x="870" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="948" y="336" text-anchor="middle" font-size="13" font-weight="600">File</text><text x="948" y="356" text-anchor="middle" font-size="11">:9300 文件</text>
+    <rect x="1034" y="310" width="156" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="1112" y="336" text-anchor="middle" font-size="13" font-weight="600">Monitor</text><text x="1112" y="356" text-anchor="middle" font-size="11">:9100 服务监控</text>
+  </g>
+
+  <!-- 数据区 -->
+  <rect x="40" y="406" width="620" height="112" rx="12" fill="#ffffff" stroke="#86efac" stroke-dasharray="6 4"/>
+  <text x="56" y="426" font-size="12" fill="#15803d">数据 / 中间件区</text>
+  <rect x="60" y="442" width="185" height="60" rx="8" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="152" y="466" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">ruoyi-mysql</text>
+  <text x="152" y="486" text-anchor="middle" font-size="11" fill="#166534">:3306 · ry-cloud + ry-config</text>
+  <rect x="255" y="442" width="175" height="60" rx="8" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="342" y="466" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">ruoyi-redis</text>
+  <text x="342" y="486" text-anchor="middle" font-size="11" fill="#166534">:6379 · 令牌/验证码/缓存</text>
+  <rect x="440" y="442" width="200" height="60" rx="8" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="540" y="466" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">ruoyi-nacos</text>
+  <text x="540" y="486" text-anchor="middle" font-size="11" fill="#166534">:8848/9848/9849 注册配置</text>
+
+  <!-- AI 区 -->
+  <rect x="675" y="406" width="525" height="112" rx="12" fill="#ffffff" stroke="#5eead4" stroke-dasharray="6 4"/>
+  <text x="691" y="426" font-size="12" fill="#0f766e">AI 推理区（独立，降级不影响业务）</text>
+  <rect x="695" y="442" width="240" height="60" rx="8" fill="#ccfbf1" stroke="#14b8a6"/>
+  <text x="815" y="466" text-anchor="middle" font-size="13" font-weight="600" fill="#134e4a">Ollama / vLLM</text>
+  <text x="815" y="486" text-anchor="middle" font-size="11" fill="#115e59">:11434 · Qwen 本地模型</text>
+  <rect x="945" y="442" width="240" height="60" rx="8" fill="#ccfbf1" stroke="#14b8a6"/>
+  <text x="1065" y="466" text-anchor="middle" font-size="13" font-weight="600" fill="#134e4a">宣教知识库 + 内容安全</text>
+  <text x="1065" y="486" text-anchor="middle" font-size="11" fill="#115e59">RAG 检索 / 过滤 / 转人工</text>
+
+  <!-- 运维区 -->
+  <rect x="40" y="534" width="1160" height="140" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-dasharray="6 4"/>
+  <text x="56" y="554" font-size="12" fill="#b91c1c">运维区 · 可观测 + CI/CD（考核补充 8 个容器）</text>
+  <g font-size="12" fill="#7f1d1d">
+    <rect x="65" y="566" width="210" height="42" rx="8" fill="#fee2e2" stroke="#ef4444"/><text x="170" y="592" text-anchor="middle" font-weight="600">Prometheus :9090</text>
+    <rect x="290" y="566" width="210" height="42" rx="8" fill="#fee2e2" stroke="#ef4444"/><text x="395" y="592" text-anchor="middle" font-weight="600">Grafana :3000</text>
+    <rect x="515" y="566" width="210" height="42" rx="8" fill="#fee2e2" stroke="#ef4444"/><text x="620" y="592" text-anchor="middle" font-weight="600">AlertManager :9093</text>
+    <rect x="740" y="566" width="210" height="42" rx="8" fill="#fee2e2" stroke="#ef4444"/><text x="845" y="592" text-anchor="middle" font-weight="600">Loki :3100</text>
+    <rect x="965" y="566" width="210" height="42" rx="8" fill="#fee2e2" stroke="#ef4444"/><text x="1070" y="592" text-anchor="middle" font-weight="600">Promtail（日志采集）</text>
+    <rect x="65" y="618" width="210" height="42" rx="8" fill="#fff1f2" stroke="#f87171"/><text x="170" y="644" text-anchor="middle" font-weight="600">Node Exporter :9101</text>
+    <rect x="290" y="618" width="210" height="42" rx="8" fill="#fff1f2" stroke="#f87171"/><text x="395" y="644" text-anchor="middle" font-weight="600">JMX Agent :9401–9407</text>
+    <rect x="515" y="618" width="210" height="42" rx="8" fill="#fff1f2" stroke="#f87171"/><text x="620" y="644" text-anchor="middle" font-weight="600">Jenkins :8081</text>
+    <rect x="740" y="618" width="210" height="42" rx="8" fill="#fff1f2" stroke="#f87171"/><text x="845" y="644" text-anchor="middle" font-weight="600">AI 辅助运维（诊断摘要）</text>
+    <rect x="965" y="618" width="210" height="42" rx="8" fill="#fff1f2" stroke="#f87171"/><text x="1070" y="644" text-anchor="middle" font-weight="600">Docker Socket（采集）</text>
+  </g>
+
+  <!-- 数据流 -->
+  <line x1="160" y1="156" x2="540" y2="206" stroke="#2563eb" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <line x1="365" y1="156" x2="590" y2="206" stroke="#2563eb" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <line x1="570" y1="156" x2="650" y2="206" stroke="#2563eb" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <line x1="620" y1="250" x2="128" y2="310" stroke="#2563eb" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <line x1="206" y1="341" x2="214" y2="341" stroke="#2563eb" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <line x1="128" y1="372" x2="152" y2="442" stroke="#16a34a" stroke-width="1.6" marker-end="url(#a-green)"/>
+  <line x1="292" y1="372" x2="342" y2="442" stroke="#16a34a" stroke-width="1.6" marker-end="url(#a-green)"/>
+  <line x1="456" y1="372" x2="540" y2="442" stroke="#16a34a" stroke-width="1.6" marker-end="url(#a-green)"/>
+  <line x1="456" y1="372" x2="815" y2="442" stroke="#0d9488" stroke-width="1.6" marker-end="url(#a-teal)"/>
+  <line x1="1112" y1="372" x2="620" y2="566" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a-orange)"/>
+  <line x1="620" y1="502" x2="170" y2="618" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a-orange)"/>
+  <line x1="815" y1="502" x2="1070" y2="618" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a-orange)"/>
+  <line x1="620" y1="660" x2="620" y2="372" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a-red)"/>
+
+  <!-- 容器统计 -->
+  <rect x="40" y="690" width="1160" height="52" rx="8" fill="#eef2f7" stroke="#cbd5e1"/>
+  <text x="58" y="711" font-size="12" font-weight="600" fill="#1e293b">容器清单：业务底座 11 个　+　可观测/AI/运维 8 个　=　19 个</text>
+  <text x="58" y="730" font-size="11" fill="#475569">底座 11：mysql · redis · nacos · nginx · gateway · auth · system · gen · job · file · monitor　｜　补充 8：prometheus · grafana · alertmanager · loki · promtail · node-exporter · jenkins · ollama</text>
+
+  <!-- 冲突与恢复提示 -->
+  <rect x="40" y="750" width="568" height="48" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="58" y="770" font-size="12" font-weight="600" fill="#92400e">⚠ 端口冲突：ruoyi-monitor 已占 9100</text>
+  <text x="58" y="788" font-size="11" fill="#92400e">Node Exporter 宿主机映射改为 9101；JMX Agent 用 9401–9407，避免覆盖。</text>
+  <rect x="620" y="750" width="580" height="48" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="638" y="770" font-size="12" font-weight="600" fill="#166534">✓ 故障恢复原则：先止血 → 再定位 → 后恢复</text>
+  <text x="638" y="788" font-size="11" fill="#166534">优先单服务 restart / 按 tag 回滚；仅引擎异常才重启 Docker；改配置需 up -d 重建。</text>
+
+  <!-- 图例 -->
+  <rect x="40" y="808" width="1160" height="48" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <line x1="60" y1="832" x2="96" y2="832" stroke="#2563eb" stroke-width="2" marker-end="url(#a-blue)"/><text x="102" y="836" font-size="11" fill="#334155">业务流量</text>
+  <line x1="200" y1="832" x2="236" y2="832" stroke="#16a34a" stroke-width="2" marker-end="url(#a-green)"/><text x="242" y="836" font-size="11" fill="#334155">数据访问</text>
+  <line x1="340" y1="832" x2="376" y2="832" stroke="#0d9488" stroke-width="2" marker-end="url(#a-teal)"/><text x="382" y="836" font-size="11" fill="#334155">AI 问答调用</text>
+  <line x1="500" y1="832" x2="536" y2="832" stroke="#ea580c" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a-orange)"/><text x="542" y="836" font-size="11" fill="#334155">指标/日志采集</text>
+  <line x1="700" y1="832" x2="736" y2="832" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a-red)"/><text x="742" y="836" font-size="11" fill="#334155">CI/CD 构建部署</text>
+  <text x="960" y="836" font-size="11" fill="#64748b">RPO ≤ 5min · RTO ≤ 30min · 告警 → 钉钉/邮件</text>
+</svg>

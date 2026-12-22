@@ -1,0 +1,63 @@
+pipeline {
+    agent any
+
+    environment {
+        // 新版本 tag 由构建号生成，注入给 docker compose 覆盖 .env 中的 IMAGE_TAG
+        // .env 文件本身保留"上一版 tag"，失败时据此回滚
+        IMAGE_TAG = "1.0.${BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo '拉取 RuoYi-Cloud 源码与运维配置'
+                checkout scm
+            }
+        }
+
+        stage('Build Images') {
+            steps {
+                dir('config') {
+                    sh 'docker compose build --pull'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                dir('config') {
+                    sh 'docker compose up -d --remove-orphans'
+                }
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                sh 'bash scripts/07-verify.sh'
+                dir('config') {
+                    sh 'curl -fsS http://127.0.0.1/ >/dev/null'
+                    sh 'curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null || true'
+                }
+            }
+        }
+    }
+
+    post {
+        failure {
+            // 对应 03-运维方案 §7：按 tag 回滚，禁止 docker compose down 放大故障
+            echo '部署/验证失败，按上一版 tag 回滚'
+            sh '''
+              PREV=$(grep -E '^IMAGE_TAG=' config/.env 2>/dev/null | cut -d= -f2)
+              if [ -z "$PREV" ]; then PREV=1.0.0; fi
+              echo "回滚目标 tag=$PREV"
+              bash scripts/08-rollback-service.sh --all "$PREV"
+            '''
+        }
+        success {
+            echo '部署成功，把本次 tag 写入部署台账与 .env'
+            sh '''
+              sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${IMAGE_TAG}/" config/.env 2>/dev/null || true
+            '''
+        }
+    }
+}

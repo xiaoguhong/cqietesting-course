@@ -1,0 +1,57 @@
+# AlertManager 告警通知配置
+# 两类渠道：钉钉（经告警转发接口）+ 邮件（原生 SMTP）
+# 上线前把下方 <占位符> 替换为真实凭证，禁止提交到公开仓库。
+#
+# 重要：钉钉自定义机器人的消息体要求 {"msgtype":"text","text":{"content":...}}，
+# 与 AlertManager webhook 原生 JSON 不兼容，直接把钉钉 URL 填进 webhook_configs 会静默失败。
+# 本方案复用已有服务做转发，不新增容器、不改变架构图的 19 容器基准：
+#   webhook -> http://ruoyi-gateway:8080/system/notice/alert
+#   System 服务把告警格式化后推送到钉钉机器人。
+# 若该业务接口未实现，可改用 prometheus-webhook-dingtalk 转发器，
+# 但那属于新增容器，必须先更新部署架构图与本方案再实施。
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: '<smtp.服务商>:465'
+  smtp_from: '<发件邮箱>'
+  smtp_auth_username: '<发件邮箱>'
+  smtp_auth_password: '<邮箱授权码>'
+  smtp_require_tls: true
+
+route:
+  group_by: ['alertname', 'job']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'ops'
+  routes:
+    - receiver: 'critical'
+      matchers:
+        - severity="critical"
+      repeat_interval: 1h
+
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ['instance']
+
+receivers:
+  - name: 'ops'
+    webhook_configs:
+      - url: 'http://ruoyi-gateway:8080/system/notice/alert'
+        send_resolved: true
+    email_configs:
+      - to: '<运维邮箱>'
+        send_resolved: true
+        headers:
+          Subject: '[随访系统][warning] {{ .CommonLabels.alertname }}'
+
+  - name: 'critical'
+    webhook_configs:
+      - url: 'http://ruoyi-gateway:8080/system/notice/alert'
+        send_resolved: true
+    email_configs:
+      - to: '<运维邮箱>'
+        send_resolved: true
+        headers:
+          Subject: '[随访系统][critical] {{ .CommonLabels.alertname }}'

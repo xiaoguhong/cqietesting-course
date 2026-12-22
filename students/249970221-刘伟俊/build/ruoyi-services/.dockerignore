@@ -1,0 +1,5 @@
+backend/.git
+backend/**/target
+backend/**/node_modules
+backend/**/*.log
+backend/.idea

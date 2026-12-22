@@ -1,0 +1,26 @@
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  - pattern: 'java.lang<type=Memory><HeapMemoryUsage>value'
+    name: jvm_memory_bytes_used
+    labels:
+      area: heap
+  - pattern: 'java.lang<type=Memory><NonHeapMemoryUsage>value'
+    name: jvm_memory_bytes_used
+    labels:
+      area: nonheap
+  - pattern: 'java.lang<type=GarbageCollector,name=(.*)><CollectionTime>count'
+    name: jvm_gc_collection_seconds_sum
+    labels:
+      gc: '$1'
+  - pattern: 'java.lang<type=Threading><ThreadCount>value'
+    name: jvm_threads_current
+  - pattern: 'java.lang<type=OperatingSystem><AvailableProcessors>value'
+    name: jvm_system_cpu_count
+
+whitelistObjectNames:
+  - java.lang:type=Memory
+  - java.lang:type=GarbageCollector,name=*
+  - java.lang:type=Threading
+  - java.lang:type=OperatingSystem
