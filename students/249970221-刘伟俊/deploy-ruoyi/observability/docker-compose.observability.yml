@@ -1,0 +1,164 @@
+version: '3.8'
+
+# 可观测 + 性能调优叠加层：
+# docker compose -f docker-compose.yml -f docker-compose.jenkins.yml -f observability/docker-compose.observability.yml up -d
+# 在 ruo-net 内为 7 个 Java 微服务注入 JMX Agent 与 G1GC 参数，并启动 6 个可观测容器。
+# 容器基准：业务 12 + 可观测 6 + Jenkins 1 = 19。
+
+services:
+  ruoyi-nacos:
+    environment:
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: prometheus,health,info
+
+  # G1GC 统一参数：堆 256m~512m、目标停顿 200ms、IHOP 70%、并行引用处理、
+  # GC 日志轮转 5×20M 挂载到 observability/gc-logs/<service> 便于回溯分析
+  ruoyi-gateway:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9401:/app/jmx/jmx-exporter.yml
+    ports: ['9401:9401']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/gateway:/app/logs
+  ruoyi-auth:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9402:/app/jmx/jmx-exporter.yml
+    ports: ['9402:9402']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/auth:/app/logs
+  ruoyi-system:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9403:/app/jmx/jmx-exporter.yml
+    ports: ['9403:9403']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/system:/app/logs
+  ruoyi-gen:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9404:/app/jmx/jmx-exporter.yml
+    ports: ['9404:9404']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/gen:/app/logs
+  ruoyi-job:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9405:/app/jmx/jmx-exporter.yml
+    ports: ['9405:9405']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/job:/app/logs
+  ruoyi-file:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9406:/app/jmx/jmx-exporter.yml
+    ports: ['9406:9406']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/file:/app/logs
+  ruoyi-monitor:
+    environment:
+      JAVA_OPTS: -Xms192m -Xmx384m -XX:+UseG1GC -XX:ParallelGCThreads=4 -XX:ConcGCThreads=2 -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=70 -XX:G1ReservePercent=15 -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -Xloggc:/app/logs/gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintTenuringDistribution -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=20M -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -javaagent:/app/jmx/jmx_prometheus_javaagent.jar=9407:/app/jmx/jmx-exporter.yml
+    ports: ['9407:9407']
+    volumes:
+      - ./observability/jmx/jmx_prometheus_javaagent.jar:/app/jmx/jmx_prometheus_javaagent.jar:ro
+      - ./observability/jmx/jmx-exporter.yml:/app/jmx/jmx-exporter.yml:ro
+      - ./observability/gc-logs/monitor:/app/logs
+
+  ruo-node-exporter:
+    image: docker.m.daocloud.io/prom/node-exporter:v1.8.2
+    container_name: ruo-node-exporter
+    restart: unless-stopped
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    ports: ['9101:9100']
+    networks: [ruo-net]
+
+  ruo-prometheus:
+    image: docker.m.daocloud.io/prom/prometheus:v2.55.1
+    container_name: ruo-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
+      - prometheus-data:/prometheus
+    ports: ['9090:9090']
+    depends_on: [ruo-node-exporter]
+    networks: [ruo-net]
+
+  ruo-alertmanager:
+    image: docker.m.daocloud.io/prom/alertmanager:v0.27.0
+    container_name: ruo-alertmanager
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports: ['9093:9093']
+    networks: [ruo-net]
+
+  ruo-grafana:
+    image: docker.m.daocloud.io/grafana/grafana:11.2.0
+    container_name: ruo-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin123}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ['3000:3000']
+    depends_on: [ruo-prometheus]
+    networks: [ruo-net]
+
+  ruo-loki:
+    image: docker.m.daocloud.io/grafana/loki:2.9.8
+    container_name: ruo-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./observability/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    ports: ['3100:3100']
+    networks: [ruo-net]
+
+  ruo-promtail:
+    image: docker.m.daocloud.io/grafana/promtail:2.9.8
+    container_name: ruo-promtail
+    restart: unless-stopped
+    command: -config.file=/etc/promtail/promtail-config.yml
+    volumes:
+      - ./observability/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - promtail-positions:/tmp
+    ports: ['9081:9080']
+    depends_on: [ruo-loki]
+    networks: [ruo-net]
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:
+  loki-data:
+  promtail-positions:

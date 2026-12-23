@@ -1,0 +1,225 @@
+version: '3.8'
+
+# RuoYi-Cloud 实机栈（独立端口，与造口系统/可观测栈并存）
+# 宿主端口：Nginx 8090 / MySQL 3308 / Redis 6380 / Nacos 8848 / Gateway 8080
+# 业务镜像来自虚拟机 Maven 编译产物，Dockerfile.prebuilt 单阶段 COPY
+
+services:
+  ruoyi-mysql:
+    image: docker.m.daocloud.io/library/mysql:8.0
+    container_name: ruo-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      TZ: Asia/Shanghai
+    command:
+      - mysqld
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --lower-case-table-names=1
+      - --default-authentication-plugin=mysql_native_password
+      - --default-time-zone=+8:00
+      - --max_connections=500
+      - --innodb-buffer-pool-size=256M
+      - --slow-query-log=ON
+      - --slow-query-log-file=/var/lib/mysql/slow.log
+      - --long-query-time=0.1
+      - --log-queries-not-using-indexes=ON
+      - --log-slow-extra=ON
+      - --performance-schema=ON
+    ports: ['3308:3306']
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./sql/00-init-databases.sh:/docker-entrypoint-initdb.d/00-init-databases.sh:ro
+      - ./sql:/docker-entrypoint-initdb.d/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${MYSQL_ROOT_PASSWORD:-password} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks: [ruo-net]
+
+  ruoyi-redis:
+    image: docker.m.daocloud.io/library/redis:7-alpine
+    container_name: ruo-redis
+    restart: unless-stopped
+    command: redis-server /etc/redis/redis.conf
+    ports: ['6380:6379']
+    volumes:
+      - redis-data:/data
+      - ./redis.conf:/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [ruo-net]
+
+  ruoyi-nacos:
+    image: docker.m.daocloud.io/nacos/nacos-server:v2.4.2
+    container_name: ruo-nacos
+    restart: unless-stopped
+    environment:
+      MODE: standalone
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: ruoyi-mysql
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: ry-config
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      MYSQL_SERVICE_DB_PARAM: characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useSSL=false&serverTimezone=Asia/Shanghai
+      # 实训环境关闭鉴权：微服务 bootstrap.yml 未配置 nacos 用户名密码，
+      # 开启会导致读取配置/注册实例 403 user not found
+      NACOS_AUTH_ENABLE: 'false'
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:-PleaseChangeThisToA32CharLongSecretKey2026}
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:-security}
+      TZ: Asia/Shanghai
+    ports: ['8848:8848', '9848:9848', '9849:9849']
+    volumes:
+      - nacos-logs:/home/nacos/logs
+    depends_on:
+      ruoyi-mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8848/nacos/v1/console/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks: [ruo-net]
+
+  ruoyi-gateway:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-gateway
+    restart: unless-stopped
+    environment: &java-env
+      SERVICE: gateway
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: ruoyi-nacos:8848
+      SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR: ruoyi-nacos:8848
+      JAVA_OPTS: -Xms128m -Xmx512m -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai
+      TZ: Asia/Shanghai
+    ports: ['8080:8080']
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+      ruoyi-redis:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-auth:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-auth
+    restart: unless-stopped
+    environment:
+      <<: *java-env
+      SERVICE: auth
+    ports: ['9200:9200']
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+      ruoyi-redis:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-system:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-system
+    restart: unless-stopped
+    environment:
+      <<: *java-env
+      SERVICE: system
+    ports: ['9201:9201']
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+      ruoyi-mysql:
+        condition: service_healthy
+      ruoyi-redis:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-gen:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-gen
+    restart: unless-stopped
+    environment:
+      <<: *java-env
+      SERVICE: gen
+    ports: ['9202:9202']
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+      ruoyi-mysql:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-job:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-job
+    restart: unless-stopped
+    environment:
+      <<: *java-env
+      SERVICE: job
+    ports: ['9203:9203']
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+      ruoyi-mysql:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-file:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-file
+    restart: unless-stopped
+    environment:
+      <<: *java-env
+      SERVICE: file
+    ports: ['9300:9300']
+    volumes:
+      - upload-data:/home/ruoyi/uploadPath
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-monitor:
+    image: ruoyi-services:1.0.0
+    container_name: ruo-monitor
+    restart: unless-stopped
+    environment:
+      <<: *java-env
+      SERVICE: monitor
+    ports: ['9100:9100']
+    depends_on:
+      ruoyi-nacos:
+        condition: service_healthy
+    networks: [ruo-net]
+
+  ruoyi-nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    image: ruoyi-nginx:1.0.0
+    container_name: ruo-nginx
+    restart: unless-stopped
+    ports: ['8090:80']
+    depends_on:
+      - ruoyi-gateway
+    networks: [ruo-net]
+
+networks:
+  ruo-net:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:
+  nacos-logs:
+  upload-data:

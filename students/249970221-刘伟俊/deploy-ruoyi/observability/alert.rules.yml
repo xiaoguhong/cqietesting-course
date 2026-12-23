@@ -1,0 +1,65 @@
+groups:
+  - name: ruoyi-basic
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: '抓取目标 {{ $labels.job }} 不可用'
+          description: '实例 {{ $labels.instance }} 已持续 1 分钟抓取失败'
+
+      - alert: HighCpuUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '主机 CPU 使用率过高'
+          description: '{{ $labels.instance }} CPU 使用率 {{ $value | printf "%.1f" }}%'
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '主机内存使用率过高'
+          description: '{{ $labels.instance }} 内存使用率 {{ $value | printf "%.1f" }}%'
+
+      - alert: HighDiskUsage
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '主机磁盘使用率过高'
+          description: '{{ $labels.instance }} {{ $labels.mountpoint }} 使用率 {{ $value | printf "%.1f" }}%'
+
+      - alert: JvmHeapHigh
+        expr: (jvm_memory_bytes_used{area="heap"} / jvm_memory_bytes_max{area="heap"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'JVM 堆使用率过高'
+          description: '实例 {{ $labels.instance }} 堆使用率 {{ $value | printf "%.1f" }}%'
+
+      - alert: JvmGcPauseHigh
+        expr: rate(jvm_gc_collection_seconds_sum[5m]) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'JVM GC 耗时过高'
+          description: '实例 {{ $labels.instance }} GC 耗时占比 {{ $value | printf "%.3f" }}'
+
+      - alert: BusinessServiceDown
+        expr: up{job="ruoyi-jvm"} == 0 or up{job="nacos"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: '业务服务/注册中心实例不可用'
+          description: '强依赖实例 {{ $labels.instance }} 已持续 2 分钟不可用，按故障判断树先恢复底座'

@@ -1,0 +1,131 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    environment {
+        IMAGE_TAG = "1.0.${BUILD_NUMBER}"
+        WORK_DIR  = '/workspace/deploy-ruoyi'
+        BUILD_CTX = '/workspace/deliverables/build/ruoyi-services'
+        SERVICES  = 'gateway auth system gen job file monitor'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo "构建版本 IMAGE_TAG=${IMAGE_TAG}"
+                dir("${WORK_DIR}") {
+                    sh '''
+                        test -f docker-compose.yml || { echo "缺少基线编排"; exit 1; }
+                        test -f docker-compose.tag.yml || { echo "缺少版本覆盖层"; exit 1; }
+                        test -f "${BUILD_CTX}/Dockerfile.service" || { echo "缺少 Dockerfile.service"; exit 1; }
+                        docker version --format 'Docker {{.Server.Version}}'
+                    '''
+                }
+            }
+        }
+
+        stage('Build Images') {
+            steps {
+                dir("${BUILD_CTX}") {
+                    sh '''
+                        set -e
+                        # 按服务精简构建上下文，避免每次重复传输 625MB
+                        TMPROOT="/workspace/.jenkins-build-ctx"
+                        rm -rf "$TMPROOT"; mkdir -p "$TMPROOT"
+                        trap 'rm -rf "$TMPROOT"' EXIT
+                        for pair in "gateway:ruoyi-gateway" "auth:ruoyi-auth" "system:ruoyi-system" \
+                                    "gen:ruoyi-gen" "job:ruoyi-job" "file:ruoyi-file" \
+                                    "monitor:ruoyi-visual-monitor"; do
+                            SVC=${pair%%:*}
+                            DIR=${pair##*:}
+                            CTX="$TMPROOT/$SVC"
+                            mkdir -p "$CTX/prebuilt"
+                            cp Dockerfile.service entrypoint.sh "$CTX/"
+                            cp -r "prebuilt/$DIR" "$CTX/prebuilt/"
+                            echo "--- build ruoyi-${SVC}:${IMAGE_TAG} ---"
+                            docker build -f Dockerfile.service \
+                                --build-arg SERVICE="${SVC}" \
+                                --build-arg MODULE_DIR="${DIR}" \
+                                -t "ruoyi-${SVC}:${IMAGE_TAG}" "$CTX"
+                        done
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                dir("${WORK_DIR}") {
+                    sh '''
+                        set -e
+                        IMAGE_TAG=${IMAGE_TAG} docker compose \
+                            -f docker-compose.yml -f docker-compose.tag.yml \
+                            -f observability/docker-compose.observability.yml \
+                            up -d --force-recreate \
+                            ruoyi-gateway ruoyi-auth ruoyi-system ruoyi-gen \
+                            ruoyi-job ruoyi-file ruoyi-monitor ruoyi-nginx
+                    '''
+                }
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                dir("${WORK_DIR}") {
+                    sh '''
+                        set -e
+                        # Jenkins 容器位于 ruo-net 内，用服务名访问而非 127.0.0.1
+                        # 先等网关真正监听 8080（Spring Boot 启动约 20~30s），再验 Nacos 与前端
+                        for i in $(seq 1 30); do
+                            if curl -fsS "http://ruo-gateway:8080/code" >/dev/null 2>&1; then
+                                echo "Gateway ready at round ${i}"
+                                break
+                            fi
+                            sleep 5
+                        done
+                        curl -fsS "http://ruo-gateway:8080/code" >/dev/null
+                        for i in $(seq 1 20); do
+                            COUNT=$(curl -fsS "http://ruo-nacos:8848/nacos/v1/ns/service/list?pageNo=1&pageSize=20" \
+                                | grep -o '"count":[0-9]*' | head -1 | cut -d: -f2 || echo 0)
+                            [ "$COUNT" = "7" ] && break
+                            sleep 5
+                        done
+                        echo "Nacos registered services: ${COUNT}"
+                        test "$COUNT" = "7"
+                        curl -fsS http://ruo-nginx/ >/dev/null
+                        curl -fsS http://ruo-nginx/prod-api/code >/dev/null
+                        echo "VERIFY_OK: 前端 / 验证码接口 / Nacos 注册全部通过"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "构建 ${IMAGE_TAG} 成功，写入 LAST_SUCCESS_TAG"
+            sh '''
+                cd "${WORK_DIR}"
+                grep -q '^LAST_SUCCESS_TAG=' .env && sed -i "s/^LAST_SUCCESS_TAG=.*/LAST_SUCCESS_TAG=${IMAGE_TAG}/" .env \
+                    || echo "LAST_SUCCESS_TAG=${IMAGE_TAG}" >> .env
+            '''
+        }
+        failure {
+            echo "构建/验证失败，按上一成功版本回滚，禁止 compose down"
+            sh '''
+                PREV=$(grep -E '^LAST_SUCCESS_TAG=' "${WORK_DIR}/.env" 2>/dev/null | cut -d= -f2)
+                if [ -z "$PREV" ]; then PREV=1.0.0; fi
+                echo "回滚目标 tag=${PREV}"
+                cd "${WORK_DIR}"
+                IMAGE_TAG=${PREV} docker compose -f docker-compose.yml -f docker-compose.tag.yml \
+                    -f observability/docker-compose.observability.yml \
+                    up -d --force-recreate ruoyi-gateway ruoyi-auth ruoyi-system ruoyi-gen \
+                    ruoyi-job ruoyi-file ruoyi-monitor ruoyi-nginx
+            '''
+        }
+    }
+}

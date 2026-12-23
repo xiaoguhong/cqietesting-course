@@ -1,0 +1,51 @@
+# AlertManager 告警通知配置（钉钉 + 邮件）
+# 钉钉自定义机器人消息体为 {"msgtype":"markdown","markdown":{"title":...,"text":...}}，
+# 与 AlertManager webhook 原生 JSON 不兼容，因此经 dingtalk-adapter.py 转换后发送。
+# 上线替换：把 DINGTALK_WEBHOOK 设为真实机器人地址，把下方 smtp_* 与 to 改为真实邮箱/授权码，
+# 然后执行 docker compose -f docker-compose.yml -f docker-compose.observability.yml restart ruo-alertmanager。
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'host.docker.internal:1025'
+  smtp_from: 'ops@ruoyi-lab.local'
+  smtp_auth_username: ''
+  smtp_auth_password: ''
+  smtp_require_tls: false
+
+route:
+  group_by: ['alertname', 'job']
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+  receiver: 'ops'
+  routes:
+    - receiver: 'critical'
+      matchers:
+        - severity="critical"
+      repeat_interval: 1h
+
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ['instance']
+
+receivers:
+  - name: 'ops'
+    webhook_configs:
+      - url: 'http://host.docker.internal:8060/dingtalk'
+        send_resolved: true
+    email_configs:
+      - to: 'ops@ruoyi-lab.local'
+        send_resolved: true
+        headers:
+          Subject: '[RuoYi-Cloud][warning] {{ .CommonLabels.alertname }}'
+
+  - name: 'critical'
+    webhook_configs:
+      - url: 'http://host.docker.internal:8060/dingtalk'
+        send_resolved: true
+    email_configs:
+      - to: 'ops@ruoyi-lab.local'
+        send_resolved: true
+        headers:
+          Subject: '[RuoYi-Cloud][critical] {{ .CommonLabels.alertname }}'

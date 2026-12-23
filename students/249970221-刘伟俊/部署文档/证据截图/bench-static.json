@@ -1,0 +1,15 @@
+{
+  "url": "http://127.0.0.1:8090/",
+  "concurrency": 100,
+  "requests": 1000,
+  "elapsed_s": 1.102,
+  "qps": 907.48,
+  "success": 1000,
+  "errors": 0,
+  "avg_ms": 96.25,
+  "p50_ms": 100.98,
+  "p95_ms": 145.39,
+  "p99_ms": 152.49,
+  "max_ms": 155.55,
+  "error_sample": []
+}

@@ -1,0 +1,15 @@
+{
+  "url": "http://127.0.0.1:8090/prod-api/code",
+  "concurrency": 40,
+  "requests": 400,
+  "elapsed_s": 1.126,
+  "qps": 355.23,
+  "success": 400,
+  "errors": 0,
+  "avg_ms": 106.22,
+  "p50_ms": 96.99,
+  "p95_ms": 193.41,
+  "p99_ms": 260.51,
+  "max_ms": 312.65,
+  "error_sample": []
+}
