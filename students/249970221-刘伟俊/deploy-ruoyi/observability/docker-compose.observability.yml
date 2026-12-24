@@ -97,6 +97,8 @@ services:
       - ./observability/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
       - prometheus-data:/prometheus
     ports: ['9090:9090']
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on: [ruo-node-exporter]
     networks: [ruo-net]
 

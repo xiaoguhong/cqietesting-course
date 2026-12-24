@@ -1,0 +1,42 @@
+version: '3.8'
+
+# vLLM 生产高并发替代方案（与 Ollama 二选一，不同时启动，避免独占显存冲突）
+# 适用条件：>20 并发、具备 NVIDIA 容器工具包、>=8GB 独显
+# 启动：docker compose -f docker-compose.yml -f ai/docker-compose.vllm.yml up -d ruo-vllm
+# 调用：OpenAI 兼容接口 http://127.0.0.1:8000/v1/chat/completions
+
+services:
+  ruo-vllm:
+    image: vllm/vllm-openai:v0.6.6
+    container_name: ruo-vllm
+    restart: unless-stopped
+    command:
+      - --model=Qwen/Qwen3-8B
+      - --dtype=half
+      - --max-model-len=4096
+      - --gpu-memory-utilization=0.85
+      - --enable-auto-tool-choice
+    environment:
+      HF_ENDPOINT: https://hf-mirror.com
+      TZ: Asia/Shanghai
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - vllm-models:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    networks: [ruoyi-net]
+
+volumes:
+  vllm-models:

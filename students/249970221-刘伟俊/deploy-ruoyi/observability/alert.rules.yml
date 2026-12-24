@@ -63,3 +63,41 @@ groups:
         annotations:
           summary: '业务服务/注册中心实例不可用'
           description: '强依赖实例 {{ $labels.instance }} 已持续 2 分钟不可用，按故障判断树先恢复底座'
+
+  - name: ollama-ai
+    rules:
+      - alert: OllamaDown
+        expr: ollama_up == 0 or up{job="ollama"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: '本地大模型推理服务不可用'
+          description: 'Ollama 或监控采集器持续 1 分钟不可达；AI 区为弱依赖，业务降级转人工，不重启业务栈'
+
+      - alert: OllamaProbeFailed
+        expr: ollama_probe_success == 0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: '本地大模型探针失败'
+          description: 'qwen3:8b 流式探针连续失败 3 分钟，检查显存与模型加载状态'
+
+      - alert: OllamaSlowFirstToken
+        expr: ollama_probe_first_token_seconds > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '本地大模型首字延迟超过 3s'
+          description: '当前首字延迟 {{ $value | printf "%.2f" }}s，建议降 num_ctx 或切换低规格模型'
+
+      - alert: OllamaSlowResponse
+        expr: ollama_probe_total_seconds > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: '本地大模型完整回复超过 10s'
+          description: '当前完整耗时 {{ $value | printf "%.2f" }}s，建议检查 GPU 占用与并发限流'

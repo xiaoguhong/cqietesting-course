@@ -1,0 +1,87 @@
+{
+  "uid": "ai-llm-monitor",
+  "title": "RuoYi-Cloud 本地大模型监控（Ollama）",
+  "tags": ["ollama", "llm", "ai-ops"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {"from": "now-30m", "to": "now"},
+  "templating": {"list": []},
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Ollama 推理服务状态",
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_up", "refId": "A"}],
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none"}
+    },
+    {
+      "id": 2, "type": "stat", "title": "已安装模型数",
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_models_total", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+    {
+      "id": 3, "type": "stat", "title": "常驻显存模型数",
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_loaded_models", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+    {
+      "id": 4, "type": "stat", "title": "流式探针成功",
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_probe_success", "refId": "A"}],
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "FAIL", "color": "red"}, "1": {"text": "OK", "color": "green"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none"}
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "首字延迟（目标 ≤3s）",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_probe_first_token_seconds", "legendFormat": "首字延迟", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 3}, {"color": "red", "value": 6}]}}, "overrides": []}
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "完整回复耗时（目标 ≤10s）",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_probe_total_seconds", "legendFormat": "完整耗时", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 10}, {"color": "red", "value": 20}]}}, "overrides": []}
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "生成速率（tokens/s）",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 13},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_probe_tokens_per_second", "legendFormat": "tokens/s", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []}
+    },
+    {
+      "id": 8, "type": "bargauge", "title": "模型显存占用（bytes）",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_model_vram_bytes", "legendFormat": "{{model}}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "options": {"displayMode": "gradient", "orientation": "horizontal"}
+    },
+    {
+      "id": 9, "type": "bargauge", "title": "已安装模型体积",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 21},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_model_size_bytes", "legendFormat": "{{model}}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "options": {"displayMode": "gradient", "orientation": "horizontal"}
+    },
+    {
+      "id": 10, "type": "stat", "title": "采集错误累计",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 21},
+      "datasource": {"type": "prometheus", "uid": "prometheus-ruoyi"},
+      "targets": [{"expr": "ollama_scrape_errors_total", "legendFormat": "错误数", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    }
+  ]
+}
