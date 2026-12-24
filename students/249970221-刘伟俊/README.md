@@ -29,7 +29,7 @@
 | 9  | 新旧栈差异      | `docs/08-新旧栈差异说明.md`                               |
 | 10 | 大模型与 AI 运维 | `docs/10-大模型本地化与AI运维方案.md`                         |
 | 11 | 答辩汇报       | `09-答辩汇报大纲.md`、`答辩三问自问自答.md`                       |
-| 12 | 实机部署与调优过程  | `部署文档/01~15-*.md`（含 `证据截图/` 30 张本机浏览器实机截图与压测 JSON） |
+| 12 | 实机部署与调优过程  | `部署文档/01~16-*.md`（含 `证据截图/` 30 张本机浏览器实机截图与压测 JSON） |
 | 13 | 过程记录与进度表   | `过程记录/`、`项目进度计划表-249970221-刘伟俊.xlsx`               |
 
 **配置与脚本**
@@ -57,4 +57,4 @@
 - 2026-12-21：初版（造口单体栈）全套交付物，已归档到本地 `archive-stoma-deliverables/`。
 - 2026-12-22：切换到 RuoYi-Cloud 微服务栈；重做架构图与系统需求分析，校准容量规划、运维方案、计划表与部署手册；补齐钉钉/邮件告警、镜像 tag 版本化与服务级回滚、大模型与 AI 运维方案。
 - 2026-12-23：完成实机部署全链路（VMware/Linux、中间件、Nacos/Gateway/Auth/各微服务、Nginx+Vue3、Docker 镜像与 Compose、Jenkins Pipeline #6 SUCCESS）与可观测栈（Prometheus/Node Exporter/JMX、Loki/Promtail、AlertManager 钉钉/邮件）；完成 Nginx 并发、JVM G1GC、MySQL 慢查询与索引、Redis 缓存策略四项调优，同步 14 份过程文档、24 张实机截图与答辩三问。
-- 2026-12-24：完成本地大模型部署（`qwen3:8b` 替换原默认模型，本机 GPU 100% 推理）、vLLM 生产替代编排、Ollama Prometheus Exporter 与 Grafana 大模型监控大盘、AI 告警规则及实机巡检报告书生成；同步 15 份过程文档、30 张实机截图。
+- 2026-12-24：完成本地大模型部署（`qwen3:8b` 替换原默认模型，本机 GPU 100% 推理）、vLLM 生产替代编排、Ollama Prometheus Exporter 与 Grafana 大模型监控大盘、AI 告警规则及实机巡检报告书生成；同步 16 份过程文档、30 张实机截图。
