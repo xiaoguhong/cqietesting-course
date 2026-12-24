@@ -8,7 +8,7 @@
 | 姓名     | 刘伟俊                                                          |
 | GitHub | <https://github.com/xiaoguhong>                              |
 | 实训方向   | 软件运维方向（课程代码 20251074）                                        |
-| 指导老师   | 赵启明                                                          |
+| 指导老师   | 侯鑫磊                                                          |
 | 技术底座   | RuoYi-Cloud-springboot2 + RuoYi-Cloud-Vue3-master            |
 | 目标环境   | 单机 OpenKylin 虚拟机 / Docker Desktop（引擎 29.10.2、Compose v5.8.1） |
 
